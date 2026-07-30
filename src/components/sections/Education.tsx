@@ -8,7 +8,7 @@ const educationData = [
     period: '2024 - PRESENT',
     title: 'B.Tech. in Artificial Intelligence',
     institution: 'Sardar Vallabhbhai National Institute of Technology, Surat',
-    score: 'CGPA: 7.00 (Till 2nd Semester)'
+    score: 'CGPA: 7.00 (Till 4th Semester)'
   },
   {
     id: 2,
