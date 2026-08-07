@@ -11,8 +11,8 @@ export async function addCertificate(formData: FormData) {
   const desc = formData.get('desc') as string
   const order = parseInt(formData.get('order') as string) || 0
 
-  if (!title || !issuer || !date || !url || !desc) {
-    throw new Error('All fields are required.')
+  if (!title || !issuer || !date || !desc) {
+    throw new Error('All fields are required except url.')
   }
 
   await prisma.certificate.create({
@@ -47,8 +47,8 @@ export async function updateCertificate(formData: FormData) {
   const desc = formData.get('desc') as string
   const order = parseInt(formData.get('order') as string) || 0
 
-  if (!id || !title || !issuer || !date || !url || !desc) {
-    throw new Error('All fields are required.')
+  if (!id || !title || !issuer || !date || !desc) {
+    throw new Error('All fields are required except url.')
   }
 
   await prisma.certificate.update({

@@ -89,7 +89,7 @@ export default function Certificates({ certificatesData }: { certificatesData: C
                 <div className="text-[10px] text-neon/70 font-semibold tracking-widest uppercase">
                   cat {activeCert.title.substring(0, 10).toLowerCase().replace(/\s/g, '_')}.log
                 </div>
-                <div className="w-10 text-right text-[8px] text-emerald-400 tracking-widest">[ SECURE ]</div>
+                <div className="w-auto whitespace-nowrap text-right text-[8px] text-emerald-400 tracking-widest">[ SECURE ]</div>
               </div>
 
               {/* Scanline CRT Sweep Overlay */}
@@ -150,14 +150,16 @@ export default function Certificates({ certificatesData }: { certificatesData: C
                     [ VERIFICATION_ROUTE_SECURE: PASS ]
                   </span>
                 </div>
-                <a
-                  href={activeCert.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-6 py-2.5 border border-neon/50 bg-neon/10 text-neon font-bold text-xs uppercase tracking-widest hover:bg-neon/20 hover:border-neon transition-all select-none rounded-sm"
-                >
-                  [ VIEW_SOURCE ]
-                </a>
+                {activeCert.url && activeCert.url.trim() !== '' && activeCert.url !== '#' && (
+                  <a
+                    href={activeCert.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-6 py-2.5 border border-neon/50 bg-neon/10 text-neon font-bold text-xs uppercase tracking-widest hover:bg-neon/20 hover:border-neon transition-all select-none rounded-sm"
+                  >
+                    [ VIEW_SOURCE ]
+                  </a>
+                )}
               </div>
               
             </div>

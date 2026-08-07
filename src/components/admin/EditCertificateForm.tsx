@@ -46,8 +46,8 @@ export default function EditCertificateForm({ certificate }: { certificate: Cert
         </div>
       </div>
       <div>
-        <label className="block text-xs text-yellow-500 mb-2"> url view_source_link;</label>
-        <input name="url" type="url" defaultValue={certificate.url} required suppressHydrationWarning className="w-full bg-black/50 border border-white/10 p-3 text-white focus:outline-none focus:border-yellow-500" />
+        <label className="block text-xs text-yellow-500 mb-2"> url view_source_link; (Optional)</label>
+        <input name="url" type="url" defaultValue={certificate.url} suppressHydrationWarning className="w-full bg-black/50 border border-white/10 p-3 text-white focus:outline-none focus:border-yellow-500" />
       </div>
       <div>
         <label className="block text-xs text-yellow-500 mb-2"> text description;</label>
