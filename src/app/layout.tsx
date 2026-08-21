@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   keywords: ['Nisarg Vaghela', 'Next.js', 'React', 'Tailwind CSS', 'Full Stack Developer', 'Software Engineer', 'AI Student'],
   authors: [{ name: 'Nisarg Vaghela' }],
   creator: 'Nisarg Vaghela',
+  icons: {
+    icon: '/favicon.jpg',
+  },
   openGraph: {
     title: 'Nisarg Vaghela | Full Stack Engineer',
     description: 'Full-stack engineer & AI student specializing in scalable web and mobile architecture. Explore my latest projects and technical implementations.',

@@ -57,7 +57,7 @@ export default function CursorGlow() {
           y: mousePos.y,
           scale: isClicking ? 0.8 : isHovering ? 1.5 : 1,
           rotate: isClicking ? 90 : isHovering ? 45 : 0,
-          backgroundColor: isHovering ? 'rgba(var(--theme-neon-rgb), 0.1)' : 'transparent',
+          backgroundColor: isHovering ? 'rgba(var(--theme-neon-rgb), 0.1)' : 'rgba(0, 0, 0, 0)',
         }}
         transition={{ type: 'spring', stiffness: 300, damping: 20 }}
       >

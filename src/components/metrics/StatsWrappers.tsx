@@ -43,18 +43,21 @@ async function fetchCodeforcesStats(handle: string): Promise<CodeforcesStats | n
 
 async function fetchLeetCodeStats(username: string): Promise<LeetCodeData | null> {
   try {
-    const res = await fetch(
-      `https://leetcode-api-faisalshohag.vercel.app/${username}`,
-      { next: { revalidate: 86400 } }
-    )
-    const data = await res.json()
-    if (data) {
+    const [profileRes, solvedRes] = await Promise.all([
+      fetch(`https://alfa-leetcode-api.onrender.com/${username}`, { next: { revalidate: 86400 } }),
+      fetch(`https://alfa-leetcode-api.onrender.com/${username}/solved`, { next: { revalidate: 86400 } })
+    ])
+    
+    const profileData = await profileRes.json()
+    const solvedData = await solvedRes.json()
+    
+    if (profileData && solvedData) {
       return {
-        totalSolved: data.totalSolved || 0,
-        easySolved: data.easySolved || 0,
-        mediumSolved: data.mediumSolved || 0,
-        hardSolved: data.hardSolved || 0,
-        ranking: data.ranking || 0,
+        totalSolved: solvedData.solvedProblem || 0,
+        easySolved: solvedData.easySolved || 0,
+        mediumSolved: solvedData.mediumSolved || 0,
+        hardSolved: solvedData.hardSolved || 0,
+        ranking: profileData.ranking || 0,
       }
     }
   } catch (err) {
