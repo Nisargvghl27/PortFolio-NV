@@ -43,21 +43,47 @@ async function fetchCodeforcesStats(handle: string): Promise<CodeforcesStats | n
 
 async function fetchLeetCodeStats(username: string): Promise<LeetCodeData | null> {
   try {
-    const [profileRes, solvedRes] = await Promise.all([
-      fetch(`https://alfa-leetcode-api.onrender.com/${username}`, { next: { revalidate: 86400 } }),
-      fetch(`https://alfa-leetcode-api.onrender.com/${username}/solved`, { next: { revalidate: 86400 } })
-    ])
+    const query = `
+      query getUserProfile($username: String!) {
+        matchedUser(username: $username) {
+          profile {
+            ranking
+          }
+          submitStats {
+            acSubmissionNum {
+              difficulty
+              count
+            }
+          }
+        }
+      }
+    `;
+
+    const res = await fetch('https://leetcode.com/graphql/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        query,
+        variables: { username }
+      }),
+      next: { revalidate: 86400 }
+    });
+
+    const json = await res.json();
+    const user = json?.data?.matchedUser;
     
-    const profileData = await profileRes.json()
-    const solvedData = await solvedRes.json()
-    
-    if (profileData && solvedData) {
+    if (user) {
+      const submissions = user.submitStats?.acSubmissionNum || [];
+      const getCount = (diff: string) => submissions.find((s: any) => s.difficulty === diff)?.count || 0;
+      
       return {
-        totalSolved: solvedData.solvedProblem || 0,
-        easySolved: solvedData.easySolved || 0,
-        mediumSolved: solvedData.mediumSolved || 0,
-        hardSolved: solvedData.hardSolved || 0,
-        ranking: profileData.ranking || 0,
+        totalSolved: getCount("All"),
+        easySolved: getCount("Easy"),
+        mediumSolved: getCount("Medium"),
+        hardSolved: getCount("Hard"),
+        ranking: user.profile?.ranking || 0,
       }
     }
   } catch (err) {
