@@ -28,14 +28,24 @@ export default function StickyProjects({ projects }: { projects: Project[] }) {
     })
 
     const [activeIndex, setActiveIndex] = useState(0)
+    const directionRef = useRef(1) // 1 = forward (right-to-left), -1 = backward (left-to-right)
 
     useMotionValueEvent(scrollYProgress, "change", (latest) => {
         if (projects.length === 0) return
         const index = Math.min(Math.floor(latest * projects.length), projects.length - 1)
         if (index !== activeIndex) {
+            directionRef.current = index > activeIndex ? 1 : -1
             setActiveIndex(index)
         }
     })
+
+    const scrollToProject = (index: number) => {
+        if (!containerRef.current) return
+        const containerTop = containerRef.current.offsetTop
+        const totalHeight = containerRef.current.offsetHeight
+        const targetScroll = containerTop + (index / projects.length) * totalHeight + 15
+        window.scrollTo({ top: targetScroll, behavior: 'smooth' })
+    }
 
     if (!projects || projects.length === 0) return null
 
@@ -219,13 +229,13 @@ export default function StickyProjects({ projects }: { projects: Project[] }) {
                 ))}
             </div>
 
-            {/* --- DESKTOP VIEW: 100% Unchanged, protected by lg:block --- */}
+            {/* --- DESKTOP VIEW: Responsive sticky animation container --- */}
             <div className="hidden lg:block">
                 <div ref={containerRef} style={{ height: containerHeight }} className="relative w-full">
                     <div className="sticky top-0 h-screen w-full flex flex-col items-center justify-center overflow-hidden">
 
                         {/* PINNED HEADER */}
-                        <div className="absolute top-24 md:top-20 left-0 w-full z-40">
+                        <div className="absolute top-6 lg:top-8 left-0 w-full z-40">
                             <motion.div
                                 initial={{ opacity: 0, x: -20 }}
                                 animate={{ opacity: 1, x: 0 }}
@@ -247,18 +257,25 @@ export default function StickyProjects({ projects }: { projects: Project[] }) {
                         </div>
 
                         {/* CONTENT WRAPPER */}
-                        <div className="w-full max-w-7xl mx-auto px-6 relative z-10 pt-30 md:pt-26">
-                            <AnimatePresence mode="popLayout">
+                        <div className="w-full max-w-7xl mx-auto px-6 relative z-10 pt-12 lg:pt-14">
+                            <AnimatePresence mode="wait" custom={directionRef.current}>
                                 <motion.div
                                     key={activeIndex}
-                                    initial={{ opacity: 0, y: 25, scale: 0.98 }}
-                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                    exit={{ opacity: 0, y: -25, scale: 1.02 }}
-                                    transition={{
-                                        duration: 0.5,
-                                        ease: [0.16, 1, 0.3, 1]
+                                    custom={directionRef.current}
+                                    initial="enter"
+                                    animate="center"
+                                    exit="exit"
+                                    variants={{
+                                        enter: { opacity: 0, x: 50 },
+                                        center: { opacity: 1, x: 0 },
+                                        exit: { opacity: 0, x: -50 }
                                     }}
-                                    className="w-full flex flex-col lg:flex-row gap-4 lg:gap-16 items-center"
+                                    transition={{
+                                        x: { type: "spring", stiffness: 350, damping: 30, mass: 0.6 },
+                                        opacity: { duration: 0.15, ease: "easeOut" }
+                                    }}
+                                    style={{ willChange: "transform, opacity" }}
+                                    className="w-full flex flex-col lg:flex-row gap-6 lg:gap-12 xl:gap-16 items-center"
                                 >
                                     <ProjectImage project={projects[activeIndex]} />
                                     <ProjectDetails project={projects[activeIndex]} />
@@ -266,17 +283,28 @@ export default function StickyProjects({ projects }: { projects: Project[] }) {
                             </AnimatePresence>
                         </div>
 
-                        {/* Progress Indicator */}
-                        <div className="absolute bottom-6 md:bottom-20 left-0 right-0 mx-auto max-w-7xl px-6 flex gap-3 z-20 justify-start">
-                            {projects.map((_, i) => (
-                                <div
-                                    key={i}
-                                    className={`h-1.5 transition-all duration-500 rounded-full ${i === activeIndex
-                                        ? 'w-10 bg-neon shadow-[0_0_15px_#00f0ff]'
-                                        : 'w-2 bg-neon/20'
+                        {/* Interactive Progress Indicator */}
+                        <div className="absolute bottom-12 lg:bottom-16 left-0 right-0 mx-auto max-w-7xl px-6 flex items-center justify-start z-30 pointer-events-none">
+                            <div className="flex items-center gap-2 bg-black/70 backdrop-blur-md border border-neon/20 px-3.5 py-2 rounded-full pointer-events-auto shadow-[0_0_15px_rgba(0,0,0,0.5)]">
+                                {projects.map((p, i) => (
+                                    <button
+                                        key={p.id || i}
+                                        onClick={() => scrollToProject(i)}
+                                        title={`Navigate to ${p.title}`}
+                                        aria-label={`Go to project ${i + 1}: ${p.title}`}
+                                        className={`group relative h-2.5 transition-all duration-300 rounded-full cursor-pointer flex items-center ${
+                                            i === activeIndex
+                                                ? 'w-8 bg-neon shadow-[0_0_15px_#00f0ff]'
+                                                : 'w-2.5 bg-neon/20 hover:bg-neon/60 hover:w-5'
                                         }`}
-                                />
-                            ))}
+                                    >
+                                        {/* Tooltip on hover */}
+                                        <span className="absolute bottom-full mb-2.5 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-200 bg-black/95 border border-neon/40 text-neon text-[10px] font-mono px-2.5 py-1 rounded shadow-[0_0_10px_rgba(var(--theme-neon-rgb),0.2)] whitespace-nowrap pointer-events-none">
+                                            0{i + 1}. {p.title}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -300,7 +328,7 @@ function ProjectImage({ project }: { project: Project }) {
                 <div className="w-10" />
             </div>
 
-            <div className="w-full xs:pt-8 aspect-video lg:aspect-auto lg:h-[45vh]">
+            <div className="w-full xs:pt-8 aspect-video lg:aspect-auto lg:h-[42vh] 2xl:h-[48vh] max-h-[440px]">
                 <DeviceFrame type={project.projectType}>
                     {project.imageUrl ? (
                         <>
@@ -329,47 +357,49 @@ function ProjectImage({ project }: { project: Project }) {
 function ProjectDetails({ project }: { project: Project }) {
     return (
         <div className="w-full lg:w-1/2 font-mono flex flex-col justify-center">
-            <span className="text-neon text-[10px] md:text-xs font-bold tracking-widest uppercase mb-1 md:mb-2 block">&gt; PROJECT_IDENTIFIER</span>
-            <h3 className="text-2xl xs:text-3xl md:text-5xl font-black mb-3 md:mb-6 text-white tracking-tight uppercase glow-text">
+            <span className="text-neon text-xs md:text-sm font-bold tracking-widest uppercase mb-1.5 block">&gt; PROJECT_IDENTIFIER</span>
+            
+            <h3 className="text-3xl md:text-4xl lg:text-4xl xl:text-5xl font-black mb-3 lg:mb-4 text-white tracking-tight uppercase glow-text">
                 {project.title}
                 <span className="ml-2 animate-pulse text-neon">_</span>
             </h3>
-            <p className="text-slate-300 leading-relaxed mb-4 md:mb-8 text-xs md:text-base tracking-wide border-l-2 border-neon/50 pl-3 md:pl-4 bg-gradient-to-r from-neon/5 to-transparent py-2 md:py-3 max-h-[18vh] md:max-h-none overflow-y-auto custom-scrollbar">
+
+            <p className="text-slate-300 leading-relaxed mb-4 lg:mb-5 text-sm md:text-base tracking-wide border-l-2 border-neon/50 pl-3 md:pl-4 bg-gradient-to-r from-neon/5 to-transparent py-2.5 md:py-3 max-h-[22vh] lg:max-h-[26vh] 2xl:max-h-none overflow-y-auto custom-scrollbar">
                 {project.description}
             </p>
 
             {(project.impactUsers || project.impactUptime || project.impactScore || project.impactStars) && (
-                <div className="flex flex-wrap gap-2 mb-5 font-mono">
+                <div className="flex flex-wrap gap-2 mb-4 font-mono">
                     {project.impactUsers && (
-                        <span className="text-[9px] border border-emerald-500/30 bg-emerald-500/5 text-emerald-400 px-2 py-1 uppercase tracking-widest">
+                        <span className="text-[10px] md:text-xs border border-emerald-500/30 bg-emerald-500/5 text-emerald-400 px-2.5 py-1 uppercase tracking-widest">
                             USERS: {project.impactUsers}
                         </span>
                     )}
                     {project.impactUptime && (
-                        <span className="text-[9px] border border-neon/30 bg-neon/5 text-neon px-2 py-1 uppercase tracking-widest">
+                        <span className="text-[10px] md:text-xs border border-neon/30 bg-neon/5 text-neon px-2.5 py-1 uppercase tracking-widest">
                             UPTIME: {project.impactUptime}
                         </span>
                     )}
                     {project.impactScore && (
-                        <span className="text-[9px] border border-violet-500/30 bg-violet-500/5 text-violet-400 px-2 py-1 uppercase tracking-widest">
+                        <span className="text-[10px] md:text-xs border border-violet-500/30 bg-violet-500/5 text-violet-400 px-2.5 py-1 uppercase tracking-widest">
                             SCORE: {project.impactScore}
                         </span>
                     )}
                     {project.impactStars && (
-                        <span className="text-[9px] border border-amber-500/30 bg-amber-500/5 text-amber-400 px-2 py-1 uppercase tracking-widest">
+                        <span className="text-[10px] md:text-xs border border-amber-500/30 bg-amber-500/5 text-amber-400 px-2.5 py-1 uppercase tracking-widest">
                             STARS: {project.impactStars}
                         </span>
                     )}
                 </div>
             )}
 
-            <div className="mb-5 md:mb-10">
-                <span className="text-slate-500 text-[9px] md:text-[10px] font-bold tracking-widest uppercase mb-2 md:mb-3 block">TARGET_ARCHITECTURE</span>
-                <div className="flex flex-wrap gap-1.5 md:gap-2.5">
+            <div className="mb-4 lg:mb-6">
+                <span className="text-slate-500 text-[10px] md:text-xs font-bold tracking-widest uppercase mb-2 block">TARGET_ARCHITECTURE</span>
+                <div className="flex flex-wrap gap-2">
                     {project.techStack.map((tech) => (
                         <span
                             key={tech}
-                            className="bg-neon/5 border border-neon/30 text-neon text-[10px] md:text-xs px-2 py-1 md:px-3 md:py-1.5 uppercase tracking-widest shadow-[0_0_10px_rgba(var(--theme-neon-rgb), 0.05)]"
+                            className="bg-neon/5 border border-neon/30 text-neon text-xs md:text-sm px-3 py-1.5 uppercase tracking-widest shadow-[0_0_10px_rgba(var(--theme-neon-rgb), 0.05)]"
                         >
                             {tech}
                         </span>
@@ -377,7 +407,7 @@ function ProjectDetails({ project }: { project: Project }) {
                 </div>
             </div>
 
-            <div className="flex flex-wrap justify-end w-full gap-3 md:gap-4 text-[10px] md:text-sm font-bold uppercase tracking-widest mt-2">
+            <div className="flex flex-wrap justify-start xl:justify-end w-full gap-3 md:gap-4 text-xs md:text-sm font-bold uppercase tracking-widest mt-2">
                 {project.liveLink && (
                     <motion.a
                         href={project.liveLink}
@@ -390,7 +420,7 @@ function ProjectDetails({ project }: { project: Project }) {
                             hover: { scale: 1.05, borderColor: "rgba(var(--theme-neon-rgb), 1)", boxShadow: "0 0 20px rgba(var(--theme-neon-rgb), 0.4)" },
                             tap: { scale: 0.95 }
                         }}
-                        className="relative group overflow-hidden px-4 py-2.5 md:px-6 md:py-3 bg-neon/10 border border-neon/50 text-neon transition-all flex items-center gap-2 cursor-pointer"
+                        className="relative group overflow-hidden px-5 py-2.5 md:px-6 md:py-3 bg-neon/10 border border-neon/50 text-neon transition-all flex items-center gap-2 cursor-pointer"
                     >
                         <motion.div
                             variants={{ rest: { left: "-150%" }, hover: { left: "150%" } }}
@@ -402,7 +432,7 @@ function ProjectDetails({ project }: { project: Project }) {
                             <motion.span
                                 variants={{ rest: { opacity: 0, width: 0, marginLeft: 0 }, hover: { opacity: [1, 0, 1], width: "auto", marginLeft: "6px" } }}
                                 transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-                                className="inline-block w-2.5 h-3.5 md:h-4 bg-neon"
+                                className="inline-block w-2.5 h-4 bg-neon"
                             />
                         </span>
                     </motion.a>
@@ -420,7 +450,7 @@ function ProjectDetails({ project }: { project: Project }) {
                             hover: { scale: 1.05, borderColor: "rgba(255, 255, 255, 0.5)", boxShadow: "0 0 20px rgba(255,255,255,0.15)" },
                             tap: { scale: 0.95 }
                         }}
-                        className="relative group overflow-hidden px-4 py-2.5 md:px-6 md:py-3 bg-slate-800/50 border border-slate-700 text-slate-300 transition-all flex items-center gap-2 cursor-pointer"
+                        className="relative group overflow-hidden px-5 py-2.5 md:px-6 md:py-3 bg-slate-800/50 border border-slate-700 text-slate-300 transition-all flex items-center gap-2 cursor-pointer"
                     >
                         <motion.div
                             variants={{ rest: { left: "-150%" }, hover: { left: "150%" } }}
@@ -432,7 +462,7 @@ function ProjectDetails({ project }: { project: Project }) {
                             <motion.span
                                 variants={{ rest: { opacity: 0, width: 0, marginLeft: 0 }, hover: { opacity: [1, 0, 1], width: "auto", marginLeft: "6px" } }}
                                 transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-                                className="inline-block w-2.5 h-3.5 md:h-4 bg-white"
+                                className="inline-block w-2.5 h-4 bg-white"
                             />
                         </span>
                     </motion.a>
